@@ -1,0 +1,9 @@
+' class diagram
+@startuml
+class User {
+    - userId: int
+    - userName: string
+    + login(): bool
+    + logout(): void
+}
+@enduml

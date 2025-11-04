@@ -1,0 +1,304 @@
+@startuml NF Student Hub Class Diagram
+
+' ===== CORE ENTITIES =====
+class User {
+    - userId: String
+    - username: String
+    - email: String
+    - password: String
+    - role: UserRole
+    - createdAt: DateTime
+    + login(): boolean
+    + logout(): void
+    + updateProfile(): void
+    + resetPassword(): void
+}
+
+enum UserRole {
+    STUDENT
+    PARENT
+    ADMIN
+    DEVELOPER
+}
+
+class Student {
+    - studentId: String
+    - nim: String
+    - name: String
+    - major: String
+    - semester: int
+    - userId: String
+    + getStudentInfo(): StudentInfo
+    + enrollCourse(): void
+    + viewSchedule(): List<Schedule>
+    + accessCampusInfo(): void
+}
+
+class Parent {
+    - parentId: String
+    - name: String
+    - phoneNumber: String
+    - userId: String
+    - studentIds: List<String>
+    + viewChildPayments(): List<Payment>
+    + getPaymentHistory(): List<Payment>
+    + receivePaymentNotification(): void
+    + monitorChildActivity(): void
+}
+
+' ===== AI ASSISTANT FEATURE (User Story 1 - Riandana) =====
+class AIAssistant {
+    - assistantId: String
+    - model: String
+    - version: String
+    - status: AssistantStatus
+    + processQuery(query: String): Response
+    + provideHelp(topic: String): String
+    + answerQuestion(question: String): String
+    + getContextualHelp(): String
+}
+
+class ChatSession {
+    - sessionId: String
+    - userId: String
+    - startTime: DateTime
+    - endTime: DateTime
+    - messages: List<Message>
+    + startSession(): void
+    + endSession(): void
+    + addMessage(message: Message): void
+    + getHistory(): List<Message>
+}
+
+class Message {
+    - messageId: String
+    - content: String
+    - sender: SenderType
+    - timestamp: DateTime
+    - isRead: boolean
+    + markAsRead(): void
+    + getResponse(): String
+}
+
+enum SenderType {
+    USER
+    AI_ASSISTANT
+}
+
+enum AssistantStatus {
+    ACTIVE
+    MAINTENANCE
+    OFFLINE
+}
+
+' ===== PAYMENT SYSTEM (User Story 2 - Raffa) =====
+class Payment {
+    - paymentId: String
+    - studentId: String
+    - amount: Decimal
+    - status: PaymentStatus
+    - paymentDate: DateTime
+    - dueDate: DateTime
+    - semester: String
+    - academicYear: String
+    + initiatePayment(): void
+    + processPayment(): boolean
+    + cancelPayment(): void
+    + getPaymentDetails(): PaymentInfo
+}
+
+enum PaymentStatus {
+    PENDING
+    PROCESSING
+    SUCCESS
+    FAILED
+    CANCELLED
+    REFUNDED
+}
+
+class MidtransPaymentGateway {
+    - merchantId: String
+    - serverKey: String
+    - clientKey: String
+    - isValidated: boolean
+    - validationStatus: ValidationStatus
+    + createTransaction(payment: Payment): Transaction
+    + processPayment(transaction: Transaction): PaymentResult
+    + validateMerchant(): boolean
+    + getPaymentStatus(transactionId: String): PaymentStatus
+    + handleCallback(data: CallbackData): void
+    + refundPayment(transactionId: String): boolean
+}
+
+enum ValidationStatus {
+    NOT_VALIDATED
+    PENDING_VALIDATION
+    VALIDATED
+    REJECTED
+}
+
+class Transaction {
+    - transactionId: String
+    - orderId: String
+    - paymentId: String
+    - amount: Decimal
+    - paymentMethod: String
+    - transactionStatus: String
+    - createdAt: DateTime
+    + generateSnapToken(): String
+    + updateStatus(status: String): void
+    + getTransactionDetails(): TransactionInfo
+}
+
+class PaymentValidation {
+    - validationId: String
+    - merchantId: String
+    - documentPath: String
+    - status: ValidationStatus
+    - submittedAt: DateTime
+    - validatedAt: DateTime
+    - validatedBy: String
+    - notes: String
+    + submitForValidation(): void
+    + approve(): void
+    + reject(reason: String): void
+    + getValidationStatus(): ValidationStatus
+}
+
+' ===== UKT (Student Fee) Management =====
+class UKT {
+    - uktId: String
+    - studentId: String
+    - category: String
+    - amount: Decimal
+    - semester: String
+    - academicYear: String
+    - status: UKTStatus
+    + calculateAmount(): Decimal
+    + getUKTInfo(): UKTInfo
+    + updateStatus(status: UKTStatus): void
+}
+
+enum UKTStatus {
+    UNPAID
+    PARTIALLY_PAID
+    PAID
+    OVERDUE
+}
+
+' ===== CAMPUS INFORMATION & COMMUNICATION =====
+class CampusInfo {
+    - infoId: String
+    - title: String
+    - content: String
+    - category: InfoCategory
+    - publishedAt: DateTime
+    - isRealTime: boolean
+    + publish(): void
+    + update(): void
+    + delete(): void
+}
+
+enum InfoCategory {
+    ANNOUNCEMENT
+    EVENT
+    ACADEMIC
+    ADMINISTRATIVE
+}
+
+class Communication {
+    - commId: String
+    - senderId: String
+    - receiverId: String
+    - subject: String
+    - content: String
+    - sentAt: DateTime
+    - isRead: boolean
+    + sendMessage(): void
+    + markAsRead(): void
+    + reply(): void
+}
+
+class Notification {
+    - notificationId: String
+    - userId: String
+    - title: String
+    - message: String
+    - type: NotificationType
+    - isRead: boolean
+    - createdAt: DateTime
+    + send(): void
+    + markAsRead(): void
+    + delete(): void
+}
+
+enum NotificationType {
+    PAYMENT_REMINDER
+    PAYMENT_SUCCESS
+    CAMPUS_INFO
+    CHAT_MESSAGE
+    SYSTEM_ALERT
+}
+
+' ===== RELATIONSHIPS =====
+
+' User relationships
+User "1" -- "1" UserRole
+User "1" -- "0..1" Student
+User "1" -- "0..1" Parent
+
+' Parent-Student relationship
+Parent "1" -- "*" Student : monitors >
+
+' AI Assistant relationships
+Student "1" -- "*" ChatSession : initiates >
+Parent "1" -- "*" ChatSession : initiates >
+ChatSession "1" -- "1" AIAssistant : uses >
+ChatSession "1" -- "*" Message : contains >
+Message "1" -- "1" SenderType
+
+' Payment relationships
+Student "1" -- "*" Payment : makes >
+Payment "1" -- "1" PaymentStatus
+Payment "1" -- "0..1" Transaction : creates >
+Transaction "1" -- "1" MidtransPaymentGateway : processed by >
+MidtransPaymentGateway "1" -- "1" PaymentValidation : requires >
+PaymentValidation "1" -- "1" ValidationStatus
+
+' UKT relationships
+Student "1" -- "*" UKT : has >
+UKT "1" -- "1" UKTStatus
+UKT "1" -- "0..*" Payment : paid through >
+
+' Parent monitoring payment
+Parent "1" -- "*" Payment : monitors >
+Parent "1" -- "*" Notification : receives >
+
+' Campus Information
+Student "*" -- "*" CampusInfo : accesses >
+Student "1" -- "*" Communication : participates >
+Student "1" -- "*" Notification : receives >
+
+' AI Assistant and Campus Info
+AIAssistant "1" -- "*" CampusInfo : provides info about >
+
+note right of AIAssistant
+  User Story 1 (Riandana):
+  AI Assistant untuk membantu
+  pengguna dengan pertanyaan
+  terkait aplikasi
+end note
+
+note right of MidtransPaymentGateway
+  User Story 2 (Raffa):
+  Integrasi Midtrans dengan
+  validasi untuk penggunaan resmi
+end note
+
+note right of Parent
+  User Story 3 (Hudzaifah):
+  Akun orang tua untuk memantau
+  pembayaran anak
+end note
+
+@enduml
